@@ -499,6 +499,11 @@ private:
 
     bool m_available = false;  // Set to true at the end of option parsing
 
+    // Not a switch: set by an embedding application that builds the netlist
+    // itself rather than having it read from files. Only relaxes the "no input
+    // Verilog file" check in parseOpts(); the verilator binary never sets it.
+    bool m_noInputFilesOk = false;
+
     // METHODS
     void addArg(char** argv, size_t count, bool isForRerun);
     void addArg(const std::string& arg, bool isForRerun);
@@ -549,6 +554,9 @@ public:
     void addVltFile(const string& filename, const string& libname);
     void addForceInc(const string& filename);
     bool available() const VL_MT_SAFE { return m_available; }
+    // Must be set before parseOpts() to take effect. See m_noInputFilesOk.
+    void noInputFilesOk(bool flag) { m_noInputFilesOk = flag; }
+    bool noInputFilesOk() const VL_MT_SAFE { return m_noInputFilesOk; }
     void ccSet();
     void decorations(FileLine* fl, const string& filename);
     void notify() VL_MT_DISABLED;

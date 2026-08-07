@@ -29,4 +29,15 @@
 // included.
 int verilatorMain(int argc, char** argv) VL_MT_DISABLED;
 
+// Everything the verilator binary does to a netlist once the front end has
+// built it: linking, elaboration, optimization, and emitting the C++ model and
+// its makefiles. `verilate()` calls this after reading the input files; an
+// embedder that populates `v3Global.rootp()` itself calls it instead of reading
+// any.
+//
+// The caller owns the setup this needs -- notably `v3Global.threadPoolp()`,
+// which the passes below use -- and the error checking afterwards; see
+// `verilate()` in Verilator.cpp for what the binary does around it.
+void verilatorProcess() VL_MT_DISABLED;
+
 #endif  // Guard

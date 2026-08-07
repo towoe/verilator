@@ -151,7 +151,7 @@ static void emitSerialized() VL_MT_DISABLED {
     if (v3Global.opt.jsonOnly()) emitJson();
 }
 
-static void process() {
+void verilatorProcess() {
     {
         const VlOs::DeltaWallTime elabWallTime{true};
 
@@ -782,7 +782,7 @@ static bool verilate(const string& argString) {
 
     // Link, etc, if needed
     if (!v3Global.opt.preprocOnly()) {  //
-        process();
+        verilatorProcess();
     }
 
     // Final steps
