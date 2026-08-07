@@ -1,6 +1,6 @@
 // -*- mode: C++; c-file-style: "cc-mode" -*-
 //*************************************************************************
-// DESCRIPTION: Verilator: main()
+// DESCRIPTION: Verilator: verilatorMain(), the body of the verilator binary
 //
 // Code available from: https://verilator.org
 //
@@ -15,6 +15,8 @@
 //*************************************************************************
 
 #define VL_MT_CONTROL_CODE_UNIT 1
+
+#include "Verilator.h"
 
 #include "V3Active.h"
 #include "V3ActiveTop.h"
@@ -907,7 +909,7 @@ static void execHierVerilation() {
 
 //######################################################################
 
-int main(int argc, char** argv) {
+int verilatorMain(int argc, char** argv) {
     // General initialization
     std::ios::sync_with_stdio();
     const VlOs::DeltaWallTime wallTimeTotal{true};
@@ -962,4 +964,5 @@ int main(int argc, char** argv) {
     }
 
     UINFO(1, "Done, Exiting...");
+    return 0;
 }

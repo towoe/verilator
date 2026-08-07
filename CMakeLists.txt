@@ -21,8 +21,18 @@ project(
     LANGUAGES CXX
 )
 
+# `PROJECT_IS_TOP_LEVEL` would say this, but it needs CMake 3.21 and this
+# project supports 3.15. Everything a parent project should decide for itself --
+# the build type, the compiler launcher, what gets installed -- is guarded with
+# this.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(VERILATOR_IS_TOP_LEVEL TRUE)
+else()
+    set(VERILATOR_IS_TOP_LEVEL FALSE)
+endif()
+
 # Set default build type to Release if not specified
-if(NOT CMAKE_BUILD_TYPE)
+if(VERILATOR_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
 endif()
 
@@ -43,7 +53,7 @@ include(CheckStructHasMember)
 include(ExternalProject)
 include(FindThreads)
 
-if(NOT WIN32)
+if(VERILATOR_IS_TOP_LEVEL AND NOT WIN32)
     message(WARNING "CMake support on Linux/OSX is experimental.")
 endif()
 
@@ -70,7 +80,9 @@ endif()
 set(OBJCACHE "" CACHE STRING "Path for ccache, auto-detected if empty")
 option(OBJCACHE_ENABLED "Compile Verilator with ccache" ON)
 
-if(OBJCACHE_ENABLED)
+# As a subproject, leave `CMAKE_CXX_COMPILER_LAUNCHER` to the parent, which has
+# usually made this choice already.
+if(OBJCACHE_ENABLED AND VERILATOR_IS_TOP_LEVEL)
     if(OBJCACHE STREQUAL "")
         find_program(OBJCACHE_PATH ccache)
         if(OBJCACHE_PATH STREQUAL "OBJCACHE_PATH-NOTFOUND")
@@ -181,8 +193,17 @@ else()
     endif()
 endif()
 
+# Not guarded below: `src/` includes the generated `verilated_config.h`, so it
+# has to be written whether or not anything is installed.
 configure_file(include/verilated_config.h.in include/verilated_config.h @ONLY)
 configure_file(include/verilated.mk.in include/verilated.mk @ONLY)
+
+# Everything from here on is packaging: install rules, the wrapper scripts, and
+# the CMake package config. A parent project embedding Verilator owns its own
+# install tree and wants none of it.
+if(NOT VERILATOR_IS_TOP_LEVEL)
+    return()
+endif()
 
 install(
     FILES ${CMAKE_CURRENT_BINARY_DIR}/include/verilated_config.h

@@ -458,6 +458,17 @@ add_custom_command(
         "${BISON_V3ParseBison_OUTPUT_SOURCE}" "${verilog_y}"
 )
 list(APPEND GENERATED_FILES V3ParseBison.c V3ParseBison.h)
+# `V3ParseBison.c` is `#include`d by `V3ParseGrammar.cpp`, not compiled on its
+# own -- it is listed here only so that the custom command above runs. A
+# standalone build gets away without saying so, because this project enables no
+# C compiler and CMake silently skips sources whose language has none. As a
+# subproject of something that does enable C -- as CIRCT does -- it would be
+# compiled as C, fail on the first `#include <cstdio>`, and, once past that,
+# collide with `V3ParseGrammar.cpp` over `yyparse` and friends.
+set_source_files_properties(
+    ${CMAKE_CURRENT_BINARY_DIR}/V3ParseBison.c
+    PROPERTIES HEADER_FILE_ONLY TRUE
+)
 # Output used directly by the `verilator` target
 
 set(verilog_l "${srcdir}/verilog.l")
@@ -566,93 +577,183 @@ if(NOT TARGET vlcovgen)
 endif()
 
 #
-# Set up the verilator binary target
+# Set up the verilator library and binary targets
+
+# Everything except `main()` can be built into a static library, so that a
+# project embedding Verilator drives the compiler in-process instead of running
+# the binary and parsing its output. `verilator_main.cpp` holds the `main()`
+# that the binary needs, and calls `verilatorMain()` from `Verilator.cpp`.
+#
+# Off by default: a standalone build has no use for the extra target.
+option(
+    VERILATOR_BUILD_LIBRARY
+    "Also build the verilator sources as a static library"
+    OFF
+)
+
+# A project embedding the library has no use for the driver binary, and would
+# rather not have a stray `verilator_bin` appear in its own build tree.
+option(
+    VERILATOR_BUILD_EXECUTABLE
+    "Build the verilator binary"
+    ${VERILATOR_IS_TOP_LEVEL}
+)
 
 set(verilator verilator${CMAKE_BUILD_TYPE})
+set(verilator_lib verilator_lib${CMAKE_BUILD_TYPE})
 set(coverage_config $<OR:$<CONFIG:Coverage>,$<CONFIG:CoverageRelease>>)
 
-add_executable(
-    ${verilator}
-    $<$<NOT:${coverage_config}>:${COMMON_SOURCES}>
-    $<$<NOT:${coverage_config}>:${GENERATED_FILES}>
-    $<${coverage_config}:${COVERAGE_SOURCES}
-    config_rev.h>
-)
+# Targets built from Verilator's own sources, and which therefore need the same
+# language settings, definitions, and include paths. The thin executable added
+# on top of the library is deliberately not one of them.
+set(VERILATOR_SOURCE_TARGETS "")
 
-set_target_properties(
-    ${verilator}
-    PROPERTIES
-        OUTPUT_NAME_RELEASE verilator_bin
-        OUTPUT_NAME_DEBUG verilator_bin_dbg
-        OUTPUT_NAME_COVERAGE verilator_coverage_bin_dbg
-        OUTPUT_NAME_COVERAGERELEASE verilator_coverage_bin
-        #UNITY_BUILD $<IF:$<CONFIG:DEBUG>,FALSE,${CMAKE_UNITY_BUILD}>
-        MSVC_RUNTIME_LIBRARY
-            MultiThreaded$<IF:$<OR:$<CONFIG:Release>,$<CONFIG:CoverageRelease>>,,DebugDLL>
-        #JOB_POOL_LINK         one_job      # Linking takes lots of resources
-        INTERPROCEDURAL_OPTIMIZATION_RELEASE $<IF:MINGW,FALSE,TRUE>
-)
-
-if(MINGW)
-    # Search MSYS Flex headers after the active toolchain's system headers.
-    target_compile_options(
-        ${verilator}
-        PRIVATE -idirafter "${FLEX_INCLUDE_DIR}"
-    )
-else()
-    target_include_directories(${verilator} PRIVATE "${FLEX_INCLUDE_DIR}")
-endif()
-
-add_dependencies(
-    ${verilator}
-    vlcovgen
-    V3Lexer_yy_cpp${CMAKE_BUILD_TYPE}
-    V3PreLex_yy_cpp${CMAKE_BUILD_TYPE}
-)
-
-target_link_libraries(${verilator} PRIVATE Threads::Threads)
-
-if(NOT MSVC)
-    target_compile_features(${verilator} PRIVATE cxx_std_11)
-endif()
-
-target_compile_definitions(
-    ${verilator}
-    PRIVATE
-        YYDEBUG # Required to get nice error messages
-        $<$<OR:$<CONFIG:Debug>,$<CONFIG:Coverage>>:VL_DEBUG>
-        $<$<OR:$<CONFIG:Debug>,$<CONFIG:Coverage>>:_GLIBCXX_DEBUG>
-)
-
-target_include_directories(
-    ${verilator}
-    PRIVATE
-        ../include
-        ${WIN_FLEX_BISON}
-        ${CMAKE_CURRENT_BINARY_DIR}
-        ${CMAKE_CURRENT_BINARY_DIR}/../include
-        ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
-if(WIN32)
-    if(MINGW)
-        target_compile_options(${verilator} PRIVATE -Wa,-mbig-obj)
-        target_link_options(
-            ${verilator}
-            PRIVATE
-                -Wl,--stack,10000000
-                -mconsole
-                -lcomctl32
-                -DWIN_32_LEAN_AND_MEAN
+if(VERILATOR_BUILD_LIBRARY)
+    if(CMAKE_BUILD_TYPE STREQUAL Coverage OR CMAKE_BUILD_TYPE STREQUAL CoverageRelease)
+        message(
+            FATAL_ERROR
+            "VERILATOR_BUILD_LIBRARY is not supported for the Coverage build types, which build verilator_coverage rather than verilator."
         )
-    else()
-        target_compile_options(${verilator} PRIVATE /bigobj)
-        target_link_options(${verilator} PRIVATE /STACK:10000000)
     endif()
 
-    target_compile_definitions(${verilator} PRIVATE YY_NO_UNISTD_H)
-    target_include_directories(${verilator} PRIVATE ../platform/win32)
-    target_link_libraries(${verilator} PRIVATE bcrypt psapi)
+    add_library(${verilator_lib} STATIC ${COMMON_SOURCES} ${GENERATED_FILES})
+    list(APPEND VERILATOR_SOURCE_TARGETS ${verilator_lib})
+
+    # The name embedders link against, stable across build types. Guarded
+    # because DEBUG_AND_RELEASE_AND_COVERAGE adds this directory three times.
+    if(NOT TARGET Verilator::libverilator)
+        add_library(Verilator::libverilator ALIAS ${verilator_lib})
+    endif()
+
+    set_target_properties(
+        ${verilator_lib}
+        PROPERTIES
+            # Required to link the archive into a shared library.
+            POSITION_INDEPENDENT_CODE ON
+            # LTO would leave bitcode rather than object code in the archive,
+            # which only links cleanly from a matching toolchain.
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE FALSE
+    )
+
+    # Public, unlike the binary's: consumers include V3Ast.h and friends, which
+    # resolve `config_build.h` from the source directory, `config_package.h` and
+    # the astgen output from the binary directory, and `verilatedos.h` from
+    # ../include.
+    #
+    # `BUILD_INTERFACE` because all four are build-tree and source-tree paths.
+    # They are exactly right for anything built alongside this, and meaningless
+    # to an installed consumer -- which `install(TARGETS)` would otherwise
+    # refuse to generate an export for.
+    target_include_directories(
+        ${verilator_lib}
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/../include>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    )
 endif()
 
-install(TARGETS ${verilator})
+if(VERILATOR_BUILD_EXECUTABLE)
+    if(VERILATOR_BUILD_LIBRARY)
+        # Everything but the entry point comes from the library.
+        add_executable(${verilator} verilator_main.cpp)
+        target_link_libraries(${verilator} PRIVATE ${verilator_lib})
+    else()
+        add_executable(
+            ${verilator}
+            $<$<NOT:${coverage_config}>:${COMMON_SOURCES}>
+            $<$<NOT:${coverage_config}>:${GENERATED_FILES}>
+            $<$<NOT:${coverage_config}>:verilator_main.cpp>
+            $<${coverage_config}:${COVERAGE_SOURCES}
+            config_rev.h>
+        )
+        list(APPEND VERILATOR_SOURCE_TARGETS ${verilator})
+    endif()
+
+    set_target_properties(
+        ${verilator}
+        PROPERTIES
+            OUTPUT_NAME_RELEASE verilator_bin
+            OUTPUT_NAME_DEBUG verilator_bin_dbg
+            OUTPUT_NAME_COVERAGE verilator_coverage_bin_dbg
+            OUTPUT_NAME_COVERAGERELEASE verilator_coverage_bin
+            #UNITY_BUILD $<IF:$<CONFIG:DEBUG>,FALSE,${CMAKE_UNITY_BUILD}>
+            MSVC_RUNTIME_LIBRARY
+                MultiThreaded$<IF:$<OR:$<CONFIG:Release>,$<CONFIG:CoverageRelease>>,,DebugDLL>
+            #JOB_POOL_LINK         one_job      # Linking takes lots of resources
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE $<IF:MINGW,FALSE,TRUE>
+    )
+
+    # Installed only from a standalone build. As a subproject, the binary is
+    # opt-in scaffolding and does not belong in the parent's install prefix.
+    if(VERILATOR_IS_TOP_LEVEL)
+        install(TARGETS ${verilator})
+    endif()
+endif()
+
+foreach(target ${VERILATOR_SOURCE_TARGETS})
+    if(MINGW)
+        # Search MSYS Flex headers after the active toolchain's system headers.
+        target_compile_options(
+            ${target}
+            PRIVATE -idirafter "${FLEX_INCLUDE_DIR}"
+        )
+    else()
+        target_include_directories(${target} PRIVATE "${FLEX_INCLUDE_DIR}")
+    endif()
+
+    add_dependencies(
+        ${target}
+        vlcovgen
+        V3Lexer_yy_cpp${CMAKE_BUILD_TYPE}
+        V3PreLex_yy_cpp${CMAKE_BUILD_TYPE}
+    )
+
+    target_link_libraries(${target} PRIVATE Threads::Threads)
+
+    if(NOT MSVC)
+        target_compile_features(${target} PUBLIC cxx_std_11)
+    endif()
+
+    target_compile_definitions(
+        ${target}
+        PRIVATE
+            YYDEBUG # Required to get nice error messages
+            $<$<OR:$<CONFIG:Debug>,$<CONFIG:Coverage>>:VL_DEBUG>
+            # Changes libstdc++'s ABI, so it can only be used when nothing
+            # outside this build links the result.
+            $<$<AND:$<OR:$<CONFIG:Debug>,$<CONFIG:Coverage>>,$<NOT:$<BOOL:${VERILATOR_BUILD_LIBRARY}>>>:_GLIBCXX_DEBUG>
+    )
+
+    target_include_directories(
+        ${target}
+        PRIVATE
+            ../include
+            ${WIN_FLEX_BISON}
+            ${CMAKE_CURRENT_BINARY_DIR}
+            ${CMAKE_CURRENT_BINARY_DIR}/../include
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    if(WIN32)
+        if(MINGW)
+            target_compile_options(${target} PRIVATE -Wa,-mbig-obj)
+            target_link_options(
+                ${target}
+                PRIVATE
+                    -Wl,--stack,10000000
+                    -mconsole
+                    -lcomctl32
+                    -DWIN_32_LEAN_AND_MEAN
+            )
+        else()
+            target_compile_options(${target} PRIVATE /bigobj)
+            target_link_options(${target} PRIVATE /STACK:10000000)
+        endif()
+
+        target_compile_definitions(${target} PRIVATE YY_NO_UNISTD_H)
+        target_include_directories(${target} PRIVATE ../platform/win32)
+        target_link_libraries(${target} PRIVATE bcrypt psapi)
+    endif()
+endforeach()
