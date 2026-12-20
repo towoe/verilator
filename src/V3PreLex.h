@@ -114,7 +114,8 @@ extern char* yyourtext();
 extern size_t yyourleng();
 extern void yyourtext(const char* textp, size_t size);  // Must call with static
 
-YY_BUFFER_STATE yy_create_buffer(FILE* file, int size);
+// No yy_create_buffer: its size parameter is `int` or `yy_size_t` depending on
+// the flex build, and its only caller in V3PreLex.l sees flex's own declaration.
 void yy_switch_to_buffer(YY_BUFFER_STATE new_buffer);
 void yy_delete_buffer(YY_BUFFER_STATE b);
 int yylex_destroy();
