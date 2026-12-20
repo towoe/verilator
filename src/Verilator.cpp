@@ -151,18 +151,13 @@ static void emitSerialized() VL_MT_DISABLED {
     if (v3Global.opt.jsonOnly()) emitJson();
 }
 
-void verilatorProcess() {
+void verilatorLink() {
+    if (v3Global.opt.debugExitParse()) {
+        cout << "--debug-exit-parse: Exiting after parse\n";
+        v3Global.vlExit(0);
+    }
+
     {
-        const VlOs::DeltaWallTime elabWallTime{true};
-
-        // Sort modules by level so later algorithms don't need to care
-        V3LinkLevel::modSortByLevel();
-        V3Error::abortIfErrors();
-        if (v3Global.opt.debugExitParse()) {
-            cout << "--debug-exit-parse: Exiting after parse\n";
-            v3Global.vlExit(0);
-        }
-
         // Convert parseref's to varrefs, and other directly post parsing fixups
         V3LinkParse::linkParse(v3Global.rootp());
         // Cross-link signal names
@@ -182,7 +177,11 @@ void verilatorProcess() {
         V3Error::abortIfErrors();
 
         if (v3Global.opt.stats()) V3Stats::statsStageAll(v3Global.rootp(), "Link");
+    }
+}
 
+bool verilatorElaborate() {
+    {
         // Remove parameters by cloning modules to de-parameterized versions
         //   This requires some width calculations and constant propagation
         // No more AstGenCase/AstGenFor/AstGenIf after this
@@ -215,7 +214,7 @@ void verilatorProcess() {
             V3Hierarchical::createGraph(v3Global.rootp());
             // If a plan is created, further analysis is not necessary.
             // The actual Verilation will be done based on this plan.
-            if (v3Global.hierGraphp()) return;
+            if (v3Global.hierGraphp()) return false;
         }
 
         // Calculate and check widths, edit tree to TRUNC/EXTRACT any width mismatches
@@ -232,9 +231,12 @@ void verilatorProcess() {
         V3WidthCommit::widthCommit(v3Global.rootp());
         v3Global.assertDTypesResolved(true);
         v3Global.widthMinUsage(VWidthMinUsage::MATCHES_WIDTH);
+    }
+    return true;
+}
 
-        // End of elaboration
-        V3Stats::addStatPerf(V3Stats::STAT_WALLTIME_ELAB, elabWallTime.deltaTime());
+void verilatorLower() {
+    {
         const VlOs::DeltaWallTime cvtWallTime{true};
         if (v3Global.opt.debugExitElab()) {
             V3Error::abortIfErrors();
@@ -717,6 +719,23 @@ void verilatorProcess() {
 
     // Final statistics
     if (v3Global.opt.stats()) V3Stats::statsStage("emit");
+}
+
+void verilatorProcess() {
+    {
+        const VlOs::DeltaWallTime elabWallTime{true};
+
+        // Sort modules by level so later algorithms don't need to care
+        V3LinkLevel::modSortByLevel();
+        V3Error::abortIfErrors();
+
+        verilatorLink();
+        if (!verilatorElaborate()) return;
+
+        // End of elaboration
+        V3Stats::addStatPerf(V3Stats::STAT_WALLTIME_ELAB, elabWallTime.deltaTime());
+    }
+    verilatorLower();
 }
 
 static bool verilate(const string& argString) {
