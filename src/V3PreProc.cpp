@@ -263,6 +263,7 @@ public:
     void insertUnreadbackAtBol(const string& text);
     void addLineComment(int enterExit);
     void dumpDefines(std::ostream& os) override;
+    bool defineValue(const string& name, string& value) override;
     void candidateDefines(VSpellCheck* spellerp) override;
 
     // METHODS, callbacks
@@ -324,6 +325,12 @@ void V3PreProcImp::undefineall() {
 bool V3PreProcImp::defExists(const string& name) {
     const auto iter = m_defines.find(name);
     return (iter != m_defines.end());
+}
+bool V3PreProcImp::defineValue(const string& name, string& value) {
+    const auto iter = m_defines.find(name);
+    if (iter == m_defines.end()) return false;
+    value = iter->second.value();
+    return true;
 }
 bool V3PreProcImp::defCmdline(const string& name) {
     const auto iter = m_defines.find(name);

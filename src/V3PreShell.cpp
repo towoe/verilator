@@ -183,6 +183,9 @@ void V3PreShell::defineCmdLine(const string& name, const string& value) {
 }
 void V3PreShell::undef(const string& name) { V3PreShellImp::s_preprocp->undef(name); }
 void V3PreShell::dumpDefines(std::ostream& os) { V3PreShellImp::s_preprocp->dumpDefines(os); }
+bool V3PreShell::defineValue(const string& name, string& value) {
+    return V3PreShellImp::s_preprocp->defineValue(name, value);
+}
 void V3PreShell::candidateDefines(VSpellCheck* spellerp) {
     V3PreShellImp::s_preprocp->candidateDefines(spellerp);
 }

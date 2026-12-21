@@ -82,6 +82,8 @@ public:
         define(fileline, name, value, "", true);
     }
     virtual string removeDefines(const string& text) = 0;  // Remove defines in a text string
+    // Whether name is defined, and if so its value
+    virtual bool defineValue(const string& name, string& value) = 0;
 
     // UTILITIES
     virtual void dumpDefines(std::ostream& os) = 0;  ///< Print list of `defines
