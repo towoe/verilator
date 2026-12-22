@@ -3341,6 +3341,7 @@ class AstGenBlock final : public AstNodeGen {
     std::string m_name;  // Name of block
     const bool m_unnamed;  // Originally unnamed (name change does not affect this)
     bool m_implied;  // Not inserted by user, after V3LinkParse not a hierarchy level
+    bool m_traceStruct = false;  // Traced as a struct, whose members are the variables
     AstDefaultDisable* m_defaultDisablep = nullptr;  // Default disable iff in this scope
 
 public:
@@ -3359,6 +3360,8 @@ public:
     bool unnamed() const { return m_unnamed; }
     bool implied() const { return m_implied; }
     void implied(bool flag) { m_implied = flag; }
+    bool traceStruct() const { return m_traceStruct; }
+    void traceStruct(bool flag) { m_traceStruct = flag; }
     AstDefaultDisable* defaultDisablep() const { return m_defaultDisablep; }
     void defaultDisablep(AstDefaultDisable* nodep) { m_defaultDisablep = nodep; }
     // As AstNodeModule::dtypeNameInnerScope(), e.g. 'top.gen[0].'

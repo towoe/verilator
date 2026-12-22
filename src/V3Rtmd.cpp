@@ -436,7 +436,8 @@ class RtmdBuilder final : public VNVisitor {
 
     // Scopes
     void visit(AstGenBlock* nodep) override {  //
-        visitScope(nodep, VRtmdHierKind::GENERATE, nodep->implied());
+        visitScope(nodep, nodep->traceStruct() ? VRtmdHierKind::STRUCT : VRtmdHierKind::GENERATE,
+                   nodep->implied());
     }
     void visit(AstBegin* nodep) override {  //
         visitScope(nodep, VRtmdHierKind::BEGIN, nodep->implied());

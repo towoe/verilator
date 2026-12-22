@@ -360,6 +360,9 @@ void VlRtmdHierListener::walkRows(const VerilatedModel& model, const VlRtmdHierR
             case VlRtmdHierRow::Push::Kind::FORK:
                 enter = enterScope(ScopeKind::FORK, pushp->m_namep, pushp->m_flags);
                 break;
+            case VlRtmdHierRow::Push::Kind::STRUCT:
+                enter = enterScope(ScopeKind::STRUCT, pushp->m_namep, pushp->m_flags);
+                break;
             }
             // Skip the contents of this level, up to its Pop
             if (!enter) m_skipDepth = m_path.size();
@@ -421,6 +424,9 @@ void VlRtmdHierListener::walkRows(const VerilatedModel& model, const VlRtmdHierR
                     break;
                 case VlRtmdHierRow::Push::Kind::FORK:
                     exitScope(ScopeKind::FORK, pushp->m_namep, pushp->m_flags);
+                    break;
+                case VlRtmdHierRow::Push::Kind::STRUCT:
+                    exitScope(ScopeKind::STRUCT, pushp->m_namep, pushp->m_flags);
                     break;
                 }
             }
@@ -633,6 +639,7 @@ class VlRtmdHierDumper final : public VlRtmdHierListener {
         case ScopeKind::GENERATE: return "endgenerate"s;
         case ScopeKind::BEGIN: return "end"s;
         case ScopeKind::FORK: return "join"s;
+        case ScopeKind::STRUCT: return "endstruct"s;
         }
         return "?"s;
     }
@@ -645,6 +652,7 @@ class VlRtmdHierDumper final : public VlRtmdHierListener {
         case ScopeKind::GENERATE: return "generate"s;
         case ScopeKind::BEGIN: return "begin"s;
         case ScopeKind::FORK: return "fork"s;
+        case ScopeKind::STRUCT: return "struct"s;
         }
         return "?"s;
     }

@@ -1580,6 +1580,7 @@ public:
         FORK,
         FUNCTION,
         TASK,
+        STRUCT,  // A generate block traced as a struct
     };
     enum en m_e;
     // cppcheck-suppress noExplicitConstructor
@@ -1589,7 +1590,7 @@ public:
     const char* ascii() const {
         static constexpr const char* const names[]
             = {"ROOT",     "ROOTIO", "MODULE", "INTERFACE", "PACKAGE", "CLASS",
-               "GENERATE", "BEGIN",  "FORK",   "FUNCTION",  "TASK"};
+               "GENERATE", "BEGIN",  "FORK",   "FUNCTION",  "TASK",    "STRUCT"};
         return names[m_e];
     }
 };

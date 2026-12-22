@@ -209,6 +209,7 @@ void VerilatedFst::scopeOpen(ScopeKind kind, const char* namep) {
         = kind == ScopeKind::CLASS      ? fst::Hierarchy::ScopeType::VCD_CLASS
           : kind == ScopeKind::FUNCTION ? fst::Hierarchy::ScopeType::VCD_FUNCTION
           : kind == ScopeKind::TASK     ? fst::Hierarchy::ScopeType::VCD_TASK
+          : kind == ScopeKind::STRUCT   ? fst::Hierarchy::ScopeType::VCD_STRUCT
                                         : fst::Hierarchy::ScopeType::VCD_MODULE;
     vlFstBeginScope(m_fst, type, namep);
 }

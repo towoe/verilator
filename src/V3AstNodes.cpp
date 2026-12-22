@@ -2006,9 +2006,11 @@ void AstGenBlock::dump(std::ostream& str) const {
     Super::dump(str);
     if (implied()) str << " [IMPLIED]";
     if (unnamed()) str << " [UNNAMED]";
+    if (traceStruct()) str << " [TRACESTRUCT]";
 }
 void AstGenBlock::dumpJson(std::ostream& str) const {
     dumpJsonBoolFuncIf(str, implied);
+    dumpJsonBoolFuncIf(str, traceStruct);
     dumpJsonBoolFuncIf(str, unnamed);
     dumpJsonGen(str);
 }

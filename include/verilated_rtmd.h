@@ -693,6 +693,7 @@ public:
             FORK,
             FUNCTION,
             TASK,
+            STRUCT,  // A generate block traced as a struct
         };
 
         const char* m_namep;  // Name of the level
@@ -916,7 +917,16 @@ public:
 protected:
     // TYPES
     enum class InstanceKind : uint8_t { MODULE, INTERFACE, PACKAGE };
-    enum class ScopeKind : uint8_t { ROOTIO, CLASS, FUNCTION, TASK, GENERATE, BEGIN, FORK };
+    enum class ScopeKind : uint8_t {
+        ROOTIO,
+        CLASS,
+        FUNCTION,
+        TASK,
+        GENERATE,
+        BEGIN,
+        FORK,
+        STRUCT
+    };
     using HierFlags = VlRtmdHierRow::HierFlags;
     using VarFlags = VlRtmdHierRow::VarFlags;
 
