@@ -337,7 +337,7 @@ class RtmdBuilder final : public VNVisitor {
         nodep->rtmdp(levelp);
     }
 
-    void visitScope(AstNode* nodep, VRtmdHierKind kind, bool transparent) {
+    void visitScope(AstNode* nodep, VRtmdHierKind kind, bool transparent, uint32_t size = 0) {
         UASSERT_OBJ(m_levelp, nodep, nodep->prettyTypeNameQ() + " not under Module");
 
         // TODO: Unnamed scopes should not exist here, they should all be named
@@ -347,7 +347,7 @@ class RtmdBuilder final : public VNVisitor {
         }
 
         FileLine* const flp = nodep->fileline();
-        AstRtmdHier* const levelp = new AstRtmdHier{flp, rtmdName(nodep), kind};
+        AstRtmdHier* const levelp = new AstRtmdHier{flp, rtmdName(nodep), kind, size};
         addItem(levelp);
         VL_RESTORER(m_levelp);
         m_levelp = levelp;
@@ -436,8 +436,10 @@ class RtmdBuilder final : public VNVisitor {
 
     // Scopes
     void visit(AstGenBlock* nodep) override {  //
-        visitScope(nodep, nodep->traceStruct() ? VRtmdHierKind::STRUCT : VRtmdHierKind::GENERATE,
-                   nodep->implied());
+        const VRtmdHierKind kind = nodep->traceArray()    ? VRtmdHierKind::ARRAY
+                                   : nodep->traceStruct() ? VRtmdHierKind::STRUCT
+                                                          : VRtmdHierKind::GENERATE;
+        visitScope(nodep, kind, nodep->implied(), nodep->traceArray());
     }
     void visit(AstBegin* nodep) override {  //
         visitScope(nodep, VRtmdHierKind::BEGIN, nodep->implied());

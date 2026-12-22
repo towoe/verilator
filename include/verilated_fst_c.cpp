@@ -202,8 +202,15 @@ void VerilatedFst::rootOpen(const char* namep) {
 
 void VerilatedFst::rootClose() { endScope(); }
 
-void VerilatedFst::scopeOpen(ScopeKind kind, const char* namep) {
+void VerilatedFst::scopeOpen(ScopeKind kind, const char* namep, uint32_t size) {
     beginOtherScope();
+    if (kind == ScopeKind::ARRAY) {
+        vlFstBeginScope(m_fst, fst::Hierarchy::ScopeType::SV_ARRAY, namep,
+                        fst::Hierarchy::AttrType::ARRAY,
+                        fst::Hierarchy::AttrSubType::ARRAY_UNPACKED, "bounds",
+                        vlFstBounds(0, static_cast<int>(size) - 1));
+        return;
+    }
     // Other scopes are presented as modules, as before function and task scopes were traced
     const fst::Hierarchy::ScopeType type
         = kind == ScopeKind::CLASS      ? fst::Hierarchy::ScopeType::VCD_CLASS

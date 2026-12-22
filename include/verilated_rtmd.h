@@ -694,10 +694,12 @@ public:
             FUNCTION,
             TASK,
             STRUCT,  // A generate block traced as a struct
+            ARRAY,  // A generate block traced as an array
         };
 
         const char* m_namep;  // Name of the level
         Kind m_kind;  // Kind of the level
+        uint32_t m_size;  // Number of elements of an ARRAY, otherwise 0
         HierFlags m_flags;  // Flags of the push
     };
 
@@ -925,7 +927,8 @@ protected:
         GENERATE,
         BEGIN,
         FORK,
-        STRUCT
+        STRUCT,
+        ARRAY
     };
     using HierFlags = VlRtmdHierRow::HierFlags;
     using VarFlags = VlRtmdHierRow::VarFlags;
@@ -958,8 +961,9 @@ protected:
     virtual bool enterIfaceRef(const char* namep, const char* modNamep, HierFlags flags) = 0;
     virtual void exitIfaceRef(const char* namep, const char* modNamep, HierFlags flags) = 0;
     // Enter and exit a root IO level, function, task, generate block, begin block, or fork
-    // block scope
-    virtual bool enterScope(ScopeKind kind, const char* namep, HierFlags flags) = 0;
+    // block scope. 'size' is the number of elements of an ARRAY, some of which can be missing,
+    // otherwise 0; it is not passed to the 'exit'.
+    virtual bool enterScope(ScopeKind kind, const char* namep, uint32_t size, HierFlags flags) = 0;
     virtual void exitScope(ScopeKind kind, const char* namep, HierFlags flags) = 0;
     // Called for each variable in the model. 'varType' is that of the variable, 'dtype' that of
     // the value reported. 'datap' is the address of the value, or nullptr if not accessible.

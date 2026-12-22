@@ -128,7 +128,7 @@ protected:
     void packedUnionClose() override final { endScope(); }
     void rootOpen(const char* namep) override final { beginScope(namep); }
     void rootClose() override final { endScope(); }
-    void scopeOpen(ScopeKind kind, const char* namep) override final {
+    void scopeOpen(ScopeKind kind, const char* namep, uint32_t) override final {
         // Other scopes are presented as modules, as before function and task scopes were traced
         beginScope(namep, kind == ScopeKind::FUNCTION ? "function"
                           : kind == ScopeKind::TASK   ? "task"

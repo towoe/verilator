@@ -2007,9 +2007,11 @@ void AstGenBlock::dump(std::ostream& str) const {
     if (implied()) str << " [IMPLIED]";
     if (unnamed()) str << " [UNNAMED]";
     if (traceStruct()) str << " [TRACESTRUCT]";
+    if (traceArray()) str << " [TRACEARRAY " << traceArray() << "]";
 }
 void AstGenBlock::dumpJson(std::ostream& str) const {
     dumpJsonBoolFuncIf(str, implied);
+    if (traceArray()) dumpJsonNumFunc(str, traceArray);
     dumpJsonBoolFuncIf(str, traceStruct);
     dumpJsonBoolFuncIf(str, unnamed);
     dumpJsonGen(str);
@@ -3982,14 +3984,16 @@ void AstRtmdEnumItem::dumpJson(std::ostream& str) const {
 void AstRtmdHier::dump(std::ostream& str) const {
     Super::dump(str);
     str << " [" << kind().ascii() << "]";
+    if (size()) str << " size=" << size();
 }
 void AstRtmdHier::dumpJson(std::ostream& str) const {
     dumpJsonStr(str, "kind", kind().ascii());
+    if (size()) dumpJsonNumFunc(str, size);
     dumpJsonGen(str);
 }
 bool AstRtmdHier::sameNode(const AstNode* samep) const {
     const AstRtmdHier* const asamep = VN_DBG_AS(samep, RtmdHier);
-    return kind() == asamep->kind() && name() == asamep->name();
+    return kind() == asamep->kind() && size() == asamep->size() && name() == asamep->name();
 }
 void AstRtmdIfaceRef::dump(std::ostream& str) const {
     Super::dump(str);

@@ -139,7 +139,7 @@ protected:
     void packedUnionClose() override final { endScope(); }
     void rootOpen(const char* namep) override final { beginScope(namep); }
     void rootClose() override final { endScope(); }
-    void scopeOpen(ScopeKind, const char* namep) override final { beginScope(namep); }
+    void scopeOpen(ScopeKind, const char* namep, uint32_t) override final { beginScope(namep); }
     void scopeClose() override final { endScope(); }
     void unpackedArrayOpen(const char* namep, int, int) override final { beginArray(namep); }
     void unpackedArrayClose() override final { endArray(); }

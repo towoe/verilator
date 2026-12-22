@@ -3342,6 +3342,7 @@ class AstGenBlock final : public AstNodeGen {
     const bool m_unnamed;  // Originally unnamed (name change does not affect this)
     bool m_implied;  // Not inserted by user, after V3LinkParse not a hierarchy level
     bool m_traceStruct = false;  // Traced as a struct, whose members are the variables
+    uint32_t m_traceArray = 0;  // Traced as an array of this many elements, 0 if not
     AstDefaultDisable* m_defaultDisablep = nullptr;  // Default disable iff in this scope
 
 public:
@@ -3362,6 +3363,9 @@ public:
     void implied(bool flag) { m_implied = flag; }
     bool traceStruct() const { return m_traceStruct; }
     void traceStruct(bool flag) { m_traceStruct = flag; }
+    // The items are the elements, named by their index. Some can be missing, so the size is given.
+    uint32_t traceArray() const { return m_traceArray; }
+    void traceArray(uint32_t size) { m_traceArray = size; }
     AstDefaultDisable* defaultDisablep() const { return m_defaultDisablep; }
     void defaultDisablep(AstDefaultDisable* nodep) { m_defaultDisablep = nodep; }
     // As AstNodeModule::dtypeNameInnerScope(), e.g. 'top.gen[0].'

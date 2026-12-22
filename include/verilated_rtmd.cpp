@@ -320,7 +320,8 @@ void VlRtmdHierListener::walkRows(const VerilatedModel& model, const VlRtmdHierR
                 break;
             case VlRtmdHierRow::Push::Kind::ROOTIO:
                 assert(!partitionRowp);  // Skipped by walkModel for partitions
-                enter = enterScope(ScopeKind::ROOTIO, pushp->m_namep, pushp->m_flags);
+                enter
+                    = enterScope(ScopeKind::ROOTIO, pushp->m_namep, pushp->m_size, pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::MODULE: {
                 const char* const namep = isPartitionTop ? partitionRowp->partitionp()->m_namep  //
@@ -343,25 +344,34 @@ void VlRtmdHierListener::walkRows(const VerilatedModel& model, const VlRtmdHierR
             case VlRtmdHierRow::Push::Kind::CLASS:
                 // Omit classes in a partition's model, as for packages
                 enter = !inPartitionRoot
-                        && enterScope(ScopeKind::CLASS, pushp->m_namep, pushp->m_flags);
+                        && enterScope(ScopeKind::CLASS, pushp->m_namep, pushp->m_size,
+                                      pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::FUNCTION:
-                enter = enterScope(ScopeKind::FUNCTION, pushp->m_namep, pushp->m_flags);
+                enter = enterScope(ScopeKind::FUNCTION, pushp->m_namep, pushp->m_size,
+                                   pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::TASK:
-                enter = enterScope(ScopeKind::TASK, pushp->m_namep, pushp->m_flags);
+                enter = enterScope(ScopeKind::TASK, pushp->m_namep, pushp->m_size, pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::GENERATE:
-                enter = enterScope(ScopeKind::GENERATE, pushp->m_namep, pushp->m_flags);
+                enter = enterScope(ScopeKind::GENERATE, pushp->m_namep, pushp->m_size,
+                                   pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::BEGIN:
-                enter = enterScope(ScopeKind::BEGIN, pushp->m_namep, pushp->m_flags);
+                enter
+                    = enterScope(ScopeKind::BEGIN, pushp->m_namep, pushp->m_size, pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::FORK:
-                enter = enterScope(ScopeKind::FORK, pushp->m_namep, pushp->m_flags);
+                enter = enterScope(ScopeKind::FORK, pushp->m_namep, pushp->m_size, pushp->m_flags);
                 break;
             case VlRtmdHierRow::Push::Kind::STRUCT:
-                enter = enterScope(ScopeKind::STRUCT, pushp->m_namep, pushp->m_flags);
+                enter
+                    = enterScope(ScopeKind::STRUCT, pushp->m_namep, pushp->m_size, pushp->m_flags);
+                break;
+            case VlRtmdHierRow::Push::Kind::ARRAY:
+                enter
+                    = enterScope(ScopeKind::ARRAY, pushp->m_namep, pushp->m_size, pushp->m_flags);
                 break;
             }
             // Skip the contents of this level, up to its Pop
@@ -427,6 +437,9 @@ void VlRtmdHierListener::walkRows(const VerilatedModel& model, const VlRtmdHierR
                     break;
                 case VlRtmdHierRow::Push::Kind::STRUCT:
                     exitScope(ScopeKind::STRUCT, pushp->m_namep, pushp->m_flags);
+                    break;
+                case VlRtmdHierRow::Push::Kind::ARRAY:
+                    exitScope(ScopeKind::ARRAY, pushp->m_namep, pushp->m_flags);
                     break;
                 }
             }
@@ -640,6 +653,7 @@ class VlRtmdHierDumper final : public VlRtmdHierListener {
         case ScopeKind::BEGIN: return "end"s;
         case ScopeKind::FORK: return "join"s;
         case ScopeKind::STRUCT: return "endstruct"s;
+        case ScopeKind::ARRAY: return "endarray"s;
         }
         return "?"s;
     }
@@ -653,6 +667,7 @@ class VlRtmdHierDumper final : public VlRtmdHierListener {
         case ScopeKind::BEGIN: return "begin"s;
         case ScopeKind::FORK: return "fork"s;
         case ScopeKind::STRUCT: return "struct"s;
+        case ScopeKind::ARRAY: return "array"s;
         }
         return "?"s;
     }
@@ -677,8 +692,10 @@ class VlRtmdHierDumper final : public VlRtmdHierListener {
     void exitIfaceRef(const char* namep, const char*, HierFlags) override {
         close("endinterface reference : "s + namep);
     }
-    bool enterScope(ScopeKind kind, const char* namep, HierFlags flags) override {
-        return open(namep + " : "s + scopeName(kind), flags.hasVars());
+    bool enterScope(ScopeKind kind, const char* namep, uint32_t size, HierFlags flags) override {
+        const std::string bounds
+            = kind == ScopeKind::ARRAY ? " [0:" + std::to_string(size - 1) + "]" : "";
+        return open(namep + " : "s + scopeName(kind) + bounds, flags.hasVars());
     }
     void exitScope(ScopeKind kind, const char* namep, HierFlags) override {
         close(scopeEnd(kind) + " : " + namep);

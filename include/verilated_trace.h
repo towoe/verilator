@@ -344,13 +344,14 @@ private:
     void exitIfaceRef(const char*, const char*, HierFlags) override final {  //
         ifaceRefClose();
     }
-    bool enterScope(ScopeKind kind, const char* namep, HierFlags flags) override final {
+    bool enterScope(ScopeKind kind, const char* namep, uint32_t size,
+                    HierFlags flags) override final {
         if (!flags.hasTracedVars()) return false;  // Nothing to trace in it
         if (hidden(namep)) return false;
         if (!dumpvarsReachable()) return false;
         // The root IO of a named model is in the root scope, otherwise in a scope of its own
         if (kind == ScopeKind::ROOTIO && m_namedRoot) return true;
-        scopeOpen(kind, namep);
+        scopeOpen(kind, namep, size);
         return true;
     }
     void exitScope(ScopeKind kind, const char*, HierFlags) override final {
@@ -447,8 +448,8 @@ protected:
     // contents are at the top level.
     virtual void rootOpen(const char* namep) = 0;
     virtual void rootClose() = 0;
-    // Open and close a scope within an instance
-    virtual void scopeOpen(ScopeKind kind, const char* namep) = 0;
+    // Open and close a scope within an instance. 'size' is the number of elements of an ARRAY.
+    virtual void scopeOpen(ScopeKind kind, const char* namep, uint32_t size) = 0;
     virtual void scopeClose() = 0;
     // Open and close an unpacked array, holding the elements declared within
     virtual void unpackedArrayOpen(const char* namep, int left, int right) = 0;

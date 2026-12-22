@@ -306,12 +306,14 @@ class AstRtmdHier final : public AstNodeRtmdItem {
     // @astgen op1 := itemsp : List[AstNodeRtmdItem]  // Contents of this level
     const VRtmdHierKind m_kind;  // Kind of hierarchy level
     const std::string m_name;  // Name of the hierarchy entity
+    const uint32_t m_size;  // Number of elements of an ARRAY, otherwise 0
 
 public:
-    AstRtmdHier(FileLine* fl, const std::string& name, VRtmdHierKind kind)
+    AstRtmdHier(FileLine* fl, const std::string& name, VRtmdHierKind kind, uint32_t size = 0)
         : ASTGEN_SUPER_RtmdHier(fl)
         , m_kind{kind}
-        , m_name{name} {}
+        , m_name{name}
+        , m_size{size} {}
     ASTGEN_MEMBERS_AstRtmdHier;
     bool maybePointedTo() const override VL_MT_SAFE { return true; }
     void dump(std::ostream& str) const override;
@@ -319,6 +321,7 @@ public:
     bool sameNode(const AstNode* samep) const override;
     std::string name() const override VL_MT_STABLE { return m_name; }
     VRtmdHierKind kind() const { return m_kind; }
+    uint32_t size() const { return m_size; }
 };
 class AstRtmdIfaceRef final : public AstNodeRtmdItem {
     // An interface reference variable, shown as the referenced interface's hierarchy level

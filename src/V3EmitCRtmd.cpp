@@ -520,6 +520,7 @@ class EmitCRtmdHier final : public EmitCRtmdTableBase {
         beginRow("Push");
         putArg(nameLiteral(nodep));
         putArg("VlRtmdHierRow::Push::Kind::"s + nodep->kind().ascii());
+        putArg(std::to_string(nodep->size()));
         const int flags = varsUnder(nodep);
         putArg(flagsArg("VlRtmdHierRow::HierFlags",
                         {flags & HAS_VARS ? "HAS_VARS" : nullptr,

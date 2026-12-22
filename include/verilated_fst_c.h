@@ -106,7 +106,7 @@ protected:
     void packedUnionClose() override final;
     void rootOpen(const char* namep) override final;
     void rootClose() override final;
-    void scopeOpen(ScopeKind, const char* namep) override final;
+    void scopeOpen(ScopeKind kind, const char* namep, uint32_t size) override final;
     void scopeClose() override final;
     void unpackedArrayOpen(const char* namep, int left, int right) override final;
     void unpackedArrayClose() override final;

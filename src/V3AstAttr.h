@@ -1581,6 +1581,7 @@ public:
         FUNCTION,
         TASK,
         STRUCT,  // A generate block traced as a struct
+        ARRAY,  // A generate block traced as an array
     };
     enum en m_e;
     // cppcheck-suppress noExplicitConstructor
@@ -1589,8 +1590,8 @@ public:
     constexpr operator en() const { return m_e; }
     const char* ascii() const {
         static constexpr const char* const names[]
-            = {"ROOT",     "ROOTIO", "MODULE", "INTERFACE", "PACKAGE", "CLASS",
-               "GENERATE", "BEGIN",  "FORK",   "FUNCTION",  "TASK",    "STRUCT"};
+            = {"ROOT",  "ROOTIO", "MODULE",   "INTERFACE", "PACKAGE", "CLASS", "GENERATE",
+               "BEGIN", "FORK",   "FUNCTION", "TASK",      "STRUCT",  "ARRAY"};
         return names[m_e];
     }
 };
