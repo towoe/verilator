@@ -1071,6 +1071,8 @@ class UndrivenVisitor final : public VNVisitorConst {
         iterateConst(nodep->lhsp());
     }
     void visit(AstAssignW* nodep) override {
+        // Showing a signal in the trace is no use of it
+        if (nodep->traceOnly()) return;
         VL_RESTORER(m_inContAssign);
         m_inContAssign = true;
         VL_RESTORER(m_contAssignZExempt);

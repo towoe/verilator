@@ -659,10 +659,12 @@ void AstAssertCtl::dumpJson(std::ostream& str) const {
 void AstAssignW::dump(std::ostream& str) const {
     Super::dump(str);
     if (m_declInit) str << " [DECLINIT]";
+    if (m_traceOnly) str << " [TRACEONLY]";
 }
 void AstAssignW::dumpJson(std::ostream& str) const {
     Super::dumpJson(str);
     dumpJsonBoolIf(str, "declInit", m_declInit);
+    dumpJsonBoolIf(str, "traceOnly", m_traceOnly);
 }
 AstDelay* AstAssignW::getLhsNetDelay() const { return getLhsNetDelayRecurse(lhsp()); }
 void AstAssocArrayDType::dumpSmall(std::ostream& str) const {

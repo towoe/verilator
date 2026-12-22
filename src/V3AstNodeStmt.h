@@ -1461,11 +1461,13 @@ class AstAssignW final : public AstNodeAssign {
     // Like assign, but wire/assign's in verilog, the only setting of the specified variable
     // @astgen op4 := strengthSpecp : Optional[AstStrengthSpec]
     bool m_declInit : 1;  // Lowered declaration initializer of the net
+    bool m_traceOnly : 1;  // Drives a variable that only the trace shows
 public:
     AstAssignW(FileLine* fl, AstNodeExpr* lhsp, AstNodeExpr* rhsp,
                AstNode* timingControlp = nullptr)
         : ASTGEN_SUPER_AssignW(fl, lhsp, rhsp, timingControlp)
-        , m_declInit{false} {}
+        , m_declInit{false}
+        , m_traceOnly{false} {}
     ASTGEN_MEMBERS_AstAssignW;
     void dump(std::ostream& str) const override;
     void dumpJson(std::ostream& str) const override;
@@ -1473,11 +1475,15 @@ public:
         AstNode* const controlp = timingControlp() ? timingControlp()->cloneTree(false) : nullptr;
         AstAssignW* const clonep = new AstAssignW{fileline(), lhsp, rhsp, controlp};
         clonep->m_declInit = m_declInit;
+        clonep->m_traceOnly = m_traceOnly;
         return clonep;
     }
     // Set by the parser on the assign it creates for a net's declaration initializer
     void declInit(bool set) { m_declInit = set; }
     bool declInit() const { return m_declInit; }
+    // Set by an embedder. What the assign reads is not used by it, for warnings.
+    void traceOnly(bool set) { m_traceOnly = set; }
+    bool traceOnly() const { return m_traceOnly; }
     bool isTimingControl() const override {
         return timingControlp() || lhsp()->exists([](const AstNodeVarRef* refp) {
             return refp->access().isWriteOrRW() && refp->varp()->delayp();
