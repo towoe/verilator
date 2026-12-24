@@ -609,7 +609,10 @@ set(coverage_config $<OR:$<CONFIG:Coverage>,$<CONFIG:CoverageRelease>>)
 set(VERILATOR_SOURCE_TARGETS "")
 
 if(VERILATOR_BUILD_LIBRARY)
-    if(CMAKE_BUILD_TYPE STREQUAL Coverage OR CMAKE_BUILD_TYPE STREQUAL CoverageRelease)
+    if(
+        CMAKE_BUILD_TYPE STREQUAL Coverage
+        OR CMAKE_BUILD_TYPE STREQUAL CoverageRelease
+    )
         message(
             FATAL_ERROR
             "VERILATOR_BUILD_LIBRARY is not supported for the Coverage build types, which build verilator_coverage rather than verilator."
